@@ -1,6 +1,6 @@
 @model User
 @{ ViewData["Title"] = "Create user"; 
-   var target = Url.Action("Create", "Users", new { id = Model.Id, name = Model.Name, email = Model.Email, role = Model.Role });
+   var target = "/Users/Create" + Microsoft.AspNetCore.Http.QueryString.Create(new Dictionary<string, string?> { ["id"] = Model.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), ["name"] = Model.Name, ["email"] = Model.Email, ["role"] = Model.Role });
 }
 <h1>Create user</h1>
 <p>All values are read from the query string. Change the URL to change these values.</p>
