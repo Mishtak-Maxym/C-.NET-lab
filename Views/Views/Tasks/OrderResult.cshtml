@@ -1,0 +1,15 @@
+@model ShoppingOrder
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Order result - ViewTask</title></head>
+<body>
+    <pre>Your products will be shipped at: @Model.Address. Bon appetite, @Model.FullName!</pre>
+    <p>Supermarket: @Model.Supermarket</p>
+    <p>Shipping date: @Model.ShippingDate</p>
+    <p>Products: @string.Join(", ", Model.Products)</p>
+    @Html.ActionLink("Back to shopping cart", "ShoppingCart", "Tasks")
+</body>
+</html>

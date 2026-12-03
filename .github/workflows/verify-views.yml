@@ -1,0 +1,44 @@
+name: Verify Views lab
+on:
+  push:
+    paths:
+      - 'Views/**'
+      - '.github/workflows/verify-views.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Views/ViewTask.csproj --configuration Release
+      - name: Check all views and shopping order
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --project Views/ViewTask.csproj --configuration Release --no-build --no-launch-profile --urls http://127.0.0.1:5001 > /tmp/views.log 2>&1 &
+          pid=$!
+          trap 'cat /tmp/views.log; kill "$pid" 2>/dev/null || true' EXIT
+          base=http://127.0.0.1:5001
+          for i in {1..45}; do if curl -fsS "$base/" > /tmp/index.html; then break; fi; sleep 1; done
+          grep -q 'Sprint 13 - ViewTask' /tmp/index.html
+          grep -q 'Mishtak-Maxym/C-.NET-lab/tree/main/Views' /tmp/index.html
+          curl -fsS "$base/Tasks/SprintTasks" | grep -q 'Sprint13. Tasks'
+          curl -fsS "$base/Tasks/Greetings" | grep -q 'Hello C# Marathon!'
+          curl -fsS "$base/Tasks/ProductInfo" | grep -q 'Sausage'
+          curl -fsS "$base/Tasks/SuperMarkets" | grep -q 'There are 5 markets'
+          curl -fsS "$base/Tasks/ShoppingList" | grep -q 'time to shopping'
+          curl -fsS -c /tmp/cookies "$base/Tasks/ShoppingCart" > /tmp/cart.html
+          grep -q 'Your shopping cart' /tmp/cart.html
+          token=$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' /tmp/cart.html)
+          test -n "$token"
+          shipdate=$(grep -oE 'value="[0-9]{4}-[0-9]{2}-[0-9]{2}"' /tmp/cart.html | head -1 | cut -d'"' -f2)
+          curl -fsS -b /tmp/cookies "$base/Tasks/ShoppingCart" --data-urlencode "__RequestVerificationToken=$token" --data-urlencode 'FullName=Ostap Bender' --data-urlencode 'Address=Rio de Zhmerinka' --data-urlencode 'Supermarket=WellMart' --data-urlencode "ShippingDate=$shipdate" --data-urlencode 'Products=Milk' > /tmp/result.html
+          grep -q 'Your products will be shipped at: Rio de Zhmerinka. Bon appetite, Ostap Bender!' /tmp/result.html
+          curl -fsS -b /tmp/cookies "$base/Tasks/ShoppingCart" --data-urlencode "__RequestVerificationToken=$token" --data-urlencode 'FullName=Ostap Bender' --data-urlencode 'Address=Rio de Zhmerinka' --data-urlencode 'Supermarket=Invalid' --data-urlencode "ShippingDate=$shipdate" --data-urlencode 'Products=Milk' > /tmp/invalid.html
+          grep -q 'Choose a valid supermarket' /tmp/invalid.html
+          echo 'All Views HTTP checks passed.'

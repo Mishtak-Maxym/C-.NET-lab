@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "SprintTasks";
+}
+<h1>Sprint13. Tasks</h1>
+@foreach (var item in new[] {
+    ("Greetings", "Greetings"),
+    ("Products", "ProductInfo"),
+    ("Supermarkets", "SuperMarkets"),
+    ("Shopping list", "ShoppingList"),
+    ("Shopping cart", "ShoppingCart")
+})
+{
+    <p>@Html.ActionLink(item.Item1, item.Item2, "Tasks")</p>
+}

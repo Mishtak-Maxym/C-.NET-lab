@@ -1,0 +1,39 @@
+@model ShoppingOrder
+@using System.Globalization
+@{
+    ViewData["Title"] = "ShoppingCart";
+    var dates = (string[])ViewBag.ShippingDates;
+}
+<h1>Your shopping cart</h1>
+@using (Html.BeginForm("ShoppingCart", "Tasks", FormMethod.Post))
+{
+    @Html.ValidationSummary(false, "", new { @class = "validation" })
+    <div class="field">
+        @Html.LabelFor(m => m.FullName, "Input your fullname:")
+        @Html.TextBoxFor(m => m.FullName, new { required = "required" })
+    </div>
+    <div class="field">
+        @Html.LabelFor(m => m.Address, "Input your address:")
+        @Html.TextBoxFor(m => m.Address, new { required = "required" })
+    </div>
+    <div class="field">
+        @Html.LabelFor(m => m.Supermarket, "Supermarket:")
+        @Html.DropDownListFor(m => m.Supermarket, (SelectList)ViewBag.Markets)
+    </div>
+    <fieldset>
+        <legend>Choose shipping date:</legend>
+        @for (int i = 0; i < dates.Length; i++)
+        {
+            string id = $"shippingDate{i}";
+            <div class="radio">
+                @Html.RadioButtonFor(m => m.ShippingDate, dates[i], new { id })
+                <label for="@id">@DateTime.ParseExact(dates[i], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d", CultureInfo.GetCultureInfo("en-US"))</label>
+            </div>
+        }
+    </fieldset>
+    <div class="field">
+        @Html.LabelFor(m => m.Products, "Products:")
+        @Html.ListBoxFor(m => m.Products, (MultiSelectList)ViewBag.Products, new { size = 5, required = "required" })
+    </div>
+    <input type="submit" value="Send" />
+}
