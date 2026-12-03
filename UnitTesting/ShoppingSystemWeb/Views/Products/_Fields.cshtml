@@ -1,0 +1,6 @@
+@model Product
+<div asp-validation-summary="All" class="validation"></div>
+<label asp-for="Title"></label><input asp-for="Title" /><span asp-validation-for="Title" class="validation"></span>
+<label asp-for="ExpiredDate"></label><input asp-for="ExpiredDate" type="date" /><span asp-validation-for="ExpiredDate" class="validation"></span>
+<label asp-for="Category"></label><input asp-for="Category" /><span asp-validation-for="Category" class="validation"></span>
+<label asp-for="Price"></label><input asp-for="Price" type="number" step="0.01" /><span asp-validation-for="Price" class="validation"></span>
