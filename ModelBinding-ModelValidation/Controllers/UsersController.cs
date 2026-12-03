@@ -20,7 +20,7 @@ public class UsersController(Data data) : Controller
         if (!ModelState.IsValid) return View("Create", user);
         if (!data.AddUser(user))
         {
-            ModelState.AddModelError(nameof(User.Id), "A user with this ID already exists.");
+            ModelState.AddModelError(nameof(user.Id), "A user with this ID already exists.");
             return View("Create", user);
         }
         return RedirectToAction(nameof(Details), new { id = user.Id });
