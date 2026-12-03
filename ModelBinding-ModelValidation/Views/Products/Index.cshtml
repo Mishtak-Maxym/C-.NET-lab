@@ -1,0 +1,19 @@
+@model IEnumerable<Product>
+@{ ViewData["Title"] = "Products"; }
+<h1>Products</h1>
+<p><a asp-action="Create">Create New</a></p>
+<h2>Edit prices by category</h2>
+<div class="links">
+@foreach (var category in Enum.GetValues<Product.Category>())
+{
+    <a asp-action="EditPrices" asp-route-category="@category">@category</a>
+}
+</div>
+<table><thead><tr><th>Id</th><th>Type</th><th>Name</th><th>Description</th><th>Price</th><th>Actions</th></tr></thead>
+<tbody>
+@foreach (var p in Model)
+{
+    <tr><td>@p.Id</td><td>@p.Type</td><td>@p.Name</td><td>@p.Description</td><td>@p.Price</td>
+    <td><a asp-action="Edit" asp-route-id="@p.Id">Edit</a> | <a asp-action="Details" asp-route-id="@p.Id">Details</a> | <a asp-action="Delete" asp-route-id="@p.Id">Delete</a></td></tr>
+}
+</tbody></table>

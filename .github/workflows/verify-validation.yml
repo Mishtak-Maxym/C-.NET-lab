@@ -1,0 +1,80 @@
+name: Verify model binding and validation
+on:
+  push:
+    paths:
+      - 'ModelBinding-ModelValidation/**'
+      - '.github/workflows/verify-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build ModelBinding-ModelValidation/ProductsValidation.csproj --configuration Release
+      - name: Test validation and binding over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --project ModelBinding-ModelValidation/ProductsValidation.csproj --configuration Release --no-build --no-launch-profile --urls http://127.0.0.1:5003 >/tmp/validation.log 2>&1 &
+          pid=$!
+          trap 'cat /tmp/validation.log; kill "$pid" 2>/dev/null || true' EXIT
+          python3 - <<'PY'
+          import urllib.request as u, urllib.parse as p, urllib.error as e, http.cookiejar, re, time
+          base = 'http://127.0.0.1:5003'
+          client = u.build_opener(u.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def request(path, data=None):
+              try:
+                  with client.open(base+path, data=p.urlencode(data).encode() if data is not None else None, timeout=5) as r:
+                      return r.status, r.geturl(), r.read().decode()
+              except e.HTTPError as r:
+                  return r.code, r.geturl(), r.read().decode()
+          def token(path):
+              status, url, page = request(path)
+              assert status == 200, (path, status, page[:300])
+              return re.search(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"', page).group(1)
+          def post(path, fields):
+              return request(path, {'__RequestVerificationToken':token(path), **fields})
+          for _ in range(40):
+              try:
+                  if request('/')[0] == 200: break
+              except OSError: time.sleep(1)
+          else: raise RuntimeError('Server did not start')
+          path='/Products/Create'
+          valid={'Name':'Book','Description':'Book for school','Price':'0','Type':'Toy'}
+          for fields, msg in [
+              ({'Price':'-1'},'Price must be between'),
+              ({'Price':'100001'},'Price must be between'),
+              ({'Name':''},'Name is required'),
+              ({'Description':'Bo'},'more than 2 characters'),
+              ({'Description':'Book'},'must not equal Name'),
+              ({'Description':'Other description'},'must start with Name'),
+              ({'Type':'999'},'validation')]:
+              status,url,page=post(path,valid|fields)
+              assert status==200 and '/Create' in url and msg in page,(fields,status,url,page[:200])
+          status,url,page=post(path,valid|{'Description':'','Price':'100000'})
+          assert status==200 and 'Details' in url and 'Book' in page
+          status,url,page=post('/Products/Edit/7',valid|{'Price':'24'})
+          assert status==200 and 'Details' in url and '24' in page
+          bulk='/Products/EditPrices?category=Toy'
+          data={'rows[0].Id':'1','rows[0].Name':'tampered','rows[0].Price':'500',
+                'rows[1].Id':'5','rows[1].Price':'-1','rows[2].Id':'7','rows[2].Price':'25'}
+          status,url,page=post(bulk,data)
+          assert status==200 and 'Price must be between' in page
+          assert '350' in request('/Products/Details/1')[2]
+          data['rows[1].Price']='600'
+          status,url,page=post(bulk,data)
+          assert status==200 and '500' in request('/Products/Details/1')[2] and 'Teddy bear' in request('/Products/Details/1')[2]
+          assert '600' in request('/Products/Details/5')[2]
+          user='/Users/Create?id=4&name=Student&email=student%40example.com&role=user'
+          assert request(user)[2].count('readonly') >= 4
+          status,url,page=post(user,{'Id':'99','Name':'Tampered','Email':'wrong@example.com','Role':'admin'})
+          assert status==200 and 'Details' in url and 'Student' in page and 'Tampered' not in page,(url,page[:300])
+          status,url,page=post('/Users/Create',{'Id':'99','Name':'BodyOnly','Email':'body@example.com','Role':'user'})
+          assert 'Details' not in url and request('/Users/Details/99')[0]==404
+          print('All validation and binding checks passed.')
+          PY

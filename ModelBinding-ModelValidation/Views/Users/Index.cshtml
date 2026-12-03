@@ -1,0 +1,11 @@
+@model IEnumerable<User>
+@{ ViewData["Title"] = "Users"; }
+<h1>Users</h1>
+<p>New users can be created only using query string parameters.</p>
+<p><a href="/Users/Create?id=4&amp;name=Student&amp;email=student%40example.com&amp;role=user">Create New (query string example)</a></p>
+<table><thead><tr><th>Id</th><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>
+@foreach (var u in Model)
+{
+    <tr><td>@u.Id</td><td><a asp-action="Details" asp-route-id="@u.Id">@u.Name</a></td><td>@u.Email</td><td>@u.Role</td></tr>
+}
+</tbody></table>
