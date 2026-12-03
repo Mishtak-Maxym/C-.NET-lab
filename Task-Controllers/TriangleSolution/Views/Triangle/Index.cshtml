@@ -1,0 +1,109 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Лабораторна робота — контролери</title>
+    <style>
+        body { font: 16px system-ui, sans-serif; background: #f5f7fa; color: #243047; margin: 0; }
+        main { max-width: 900px; margin: 32px auto; padding: 0 20px; }
+        section { background: white; border: 1px solid #dbe2ea; border-radius: 10px; padding: 20px; margin: 16px 0; }
+        h1 { margin-bottom: 4px; }
+        h2 { font-size: 20px; }
+        .sides { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+        label { display: flex; flex-direction: column; gap: 4px; }
+        input { width: 100px; padding: 8px; border: 1px solid #aab6c5; border-radius: 4px; }
+        button { background: #255a96; color: white; padding: 10px 12px; border: 0; border-radius: 5px; margin: 4px 2px; cursor: pointer; }
+        button:hover { background: #164270; }
+        small { color: #55657b; }
+    </style>
+</head>
+<body><main>
+    <h1>Робота з трикутниками</h1>
+    <p>Лабораторна робота з ASP.NET Core MVC. Оберіть операцію та введіть довжини сторін.</p>
+    <section>
+        <h2>1. Один трикутник</h2>
+        <form method="get">
+            <div class="sides">
+                <label>Сторона 1<input type="number" step="any" name="side1" value="3" required /></label>
+                <label>Сторона 2<input type="number" step="any" name="side2" value="4" required /></label>
+                <label>Сторона 3<input type="number" step="any" name="side3" value="5" required /></label>
+            </div>
+            <button formaction="/triangle/Info">Інформація</button>
+            <button formaction="/triangle/Area">Площа</button>
+            <button formaction="/triangle/Perimeter">Периметр</button>
+            <button formaction="/triangle/IsRightAngled">Прямокутний?</button>
+            <button formaction="/triangle/IsEquilateral">Рівносторонній?</button>
+            <button formaction="/triangle/IsIsosceles">Рівнобедрений?</button>
+        </form>
+    </section>
+    <section>
+        <h2>2. Порівняння двох трикутників</h2>
+        <form method="get">
+            <strong>Перший трикутник</strong>
+            <div class="sides">
+                <label>Сторона 1<input type="number" step="any" name="tr1.side1" value="3" required /></label>
+                <label>Сторона 2<input type="number" step="any" name="tr1.side2" value="4" required /></label>
+                <label>Сторона 3<input type="number" step="any" name="tr1.side3" value="5" required /></label>
+            </div>
+            <strong>Другий трикутник</strong>
+            <div class="sides">
+                <label>Сторона 1<input type="number" step="any" name="tr2.side1" value="6" required /></label>
+                <label>Сторона 2<input type="number" step="any" name="tr2.side2" value="8" required /></label>
+                <label>Сторона 3<input type="number" step="any" name="tr2.side3" value="10" required /></label>
+            </div>
+            <button formaction="/triangle/AreCongruent">Рівні?</button>
+            <button formaction="/triangle/AreSimilar">Подібні?</button>
+        </form>
+    </section>
+    <section>
+        <h2>3. Масив трикутників</h2>
+        <form method="get">
+            <div id="triangles">
+            @for (int i = 0; i < 3; i++)
+            {
+                var defaults = new int[,] { { 3, 4, 5 }, { 5, 6, 7 }, { 6, 8, 10 } };
+                <div class="triangle">
+                    <strong>Трикутник @(i+1)</strong>
+                    <div class="sides">
+                    @for (int j = 0; j < 3; j++)
+                    {
+                        <label>Сторона @(j+1)<input type="number" step="any" name="@($"tr[{i}].side{j+1}")" value="@defaults[i,j]" required /></label>
+                    }
+                    </div>
+                </div>
+            }
+            </div>
+            <button type="button" id="add">Додати трикутник</button>
+            <button type="button" id="remove">Видалити останній</button>
+            <div>
+                <button formaction="/triangle/GreatesByPerimeter">Найбільший периметр</button>
+                <button formaction="/triangle/GreatestByArea">Найбільша площа</button>
+                <button formaction="/triangle/PairwiseNonSimilar">Неподібні пари</button>
+            </div>
+        </form>
+        <small>Нумерація пар починається з 1.</small>
+    </section>
+    <p><small>Результат відкривається окремою сторінкою. Щоб повернутися до форми, натисніть «Назад» у браузері.</small></p>
+</main>
+<script>
+    const group = document.getElementById('triangles');
+    document.getElementById('add').onclick = () => {
+        const i = group.children.length;
+        const node = group.children[0].cloneNode(true);
+        node.querySelector('strong').textContent = 'Трикутник ' + (i + 1);
+        node.querySelectorAll('input').forEach((el, j) => {
+            el.name = 'tr[' + i + '].side' + (j + 1);
+            el.value = [3, 4, 5][j];
+        });
+        group.appendChild(node);
+    };
+    document.getElementById('remove').onclick = () => {
+        if (group.children.length > 1) group.lastElementChild.remove();
+    };
+</script>
+</body>
+</html>

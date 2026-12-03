@@ -1,95 +1,42 @@
-# Task
+# Лабораторна робота — Task-Controllers
 
-Create an ASP.Net Core MVC application which performs appropriate calculations for triangles.
-Design all classes and methods in your own way.
-The application should handle the following requests: 
+Вебзастосунок ASP.NET Core MVC на C# для обчислень із трикутниками. Реалізовано 11 операцій за умовою [ChNU-Classes/Task-Controllers](https://github.com/ChNU-Classes/Task-Controllers).
 
-1. Show the info about a triangle in a form as follows:
-```
-------------------------------------------------------------
-Triangle:
-([side_1], [side_2], [side_3])
-Reduced:
-([side_1/perimeter], [side_2/perimeter], [side_3/perimeter])
+## Запуск
 
-Area = XX
-Perimeter = YY
-------------------------------------------------------------
-```
-Here `[side_1], [side_2], [side_3]` are `[side1], [side2], [side3]` arranged in ascending order.
-```
-[hostname]/triangle/Info?side1=10&side2=20&side3=25
+Потрібен [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+У терміналі в папці Task-Controllers:
+
+```sh
+dotnet restore Triangles.sln
+dotnet run --project TriangleSolution/Triangles.csproj
 ```
 
+Відкрити http://localhost:5000 — доступні всі операції через форми.
+У Visual Studio: відкрити Triangles.sln, вибрати Triangles як Startup Project і натиснути F5. Потрібна версія Visual Studio з підтримкою .NET 10.
 
+## HTTP-запити
 
-2. Calculate the area of a triangle
-```
-[hostname]/triangle/Area?side1=10&side2=20&side3=25
-94.9922
-```
+| Метод | Приклад / результат |
+|---|---|
+| Info | /triangle/Info?side1=3&side2=4&side3=5 — відсортовані сторони, нормовані сторони, площа 6.00, периметр 12 |
+| Area | /triangle/Area?side1=3&side2=4&side3=5 — 6.0000 |
+| Perimeter | /triangle/Perimeter?side1=3&side2=4&side3=5 — 12 |
+| IsRightAngled | /triangle/IsRightAngled?side1=3&side2=4&side3=5 — true |
+| IsEquilateral | /triangle/IsEquilateral?side1=3&side2=3&side3=3 — true |
+| IsIsosceles | /triangle/IsIsosceles?side1=5&side2=5&side3=6 — true |
+| AreCongruent | /triangle/AreCongruent?tr1.side1=3&tr1.side2=4&tr1.side3=5&tr2.side1=5&tr2.side2=4&tr2.side3=3 — true |
+| AreSimilar | /triangle/AreSimilar?tr1.side1=3&tr1.side2=4&tr1.side3=5&tr2.side1=6&tr2.side2=8&tr2.side3=10 — true |
+| GreatesByPerimeter | /triangle/GreatesByPerimeter?tr[0].side1=3&tr[0].side2=4&tr[0].side3=5&tr[1].side1=5&tr[1].side2=6&tr[1].side3=7 — трикутник (5, 6, 7) |
+| GreatestByArea | /triangle/GreatestByArea?tr[0].side1=3&tr[0].side2=4&tr[0].side3=5&tr[1].side1=5&tr[1].side2=6&tr[1].side3=7 — трикутник (5, 6, 7) |
+| PairwiseNonSimilar | /triangle/PairwiseNonSimilar?tr[0].side1=3&tr[0].side2=4&tr[0].side3=5&tr[1].side1=5&tr[1].side2=6&tr[1].side3=7 — (1, 2) |
 
-3. Calculate the perimeter of a triangle
-```
-[hostname]/triangle/Perimeter?side1=10&side2=20&side3=25
-55
-```
+Некоректний трикутник, наприклад (10, 20, 100), повертає HTML-сторінку помилки з HTTP 400. Для порівняння використовується відносна похибка 0,001%. Площа в Area округлюється до чотирьох знаків, в Info — до двох. Для (10, 20, 25) математично правильна площа 94.9918, попри неточність в прикладі умови.
 
-4. Return True or False depending on the triangle is right-angled or not 
-```
-[hostname]/triangle/IsRightAngled?side1=3&side2=5&side3=4
-true
-[hostname]/triangle/IsRightAngled?side1=3&side2=5&side3=6
-false
-```
+## Тестування
 
-5. Return True or False depending on the triangle is equilateral or not 
-```
-[hostname]/triangle/IsEquilateral?side1=10&side2=10&side3=10
-true
-[hostname]/triangle/IsEquilateral?side1=10&side2=12&side3=10
-false
+```sh
+dotnet test Triangles.sln
 ```
 
-6. Return True or False depending on the triangle is isosceles or not 
-```
-[hostname]/triangle/IsIsosceles?side1=15&side2=20&side3=15
-true
-[hostname]/triangle/IsIsosceles?side1=16&side2=20&side3=15
-false
-```
-
-7. Return True or False depending on two triangles are congruent or not
-```
-[hostname]/triangle/arecongruent?tr1.side1=10&tr1.side2=20&tr1.side3=15&tr2.side1=15&tr2.side2=10&tr2.side3=20
-true
-[hostname]/triangle/arecongruent?tr1.side1=10&tr1.side2=20&tr1.side3=15&tr2.side1=15&tr2.side2=12&tr2.side3=20
-false
-```
-
-8. Return True or False depending on two triangles are similar or not
-```
-[hostname]/triangle/aresimilar?tr1.side1=10&tr1.side2=20&tr1.side3=15&tr2.side1=30&tr2.side2=20&tr2.side3=40
-true
-[hostname]/triangle/aresimilar?tr1.side1=10&tr1.side2=20&tr1.side3=15&tr2.side1=15&tr2.side2=12&tr2.side3=20
-false
-```
-
-9. Return the info about the triangle with greatest perimeter (given the array of triangles)
-```
-[hostname]/triangle/GreatesByPerimeter?tr[0].side1=10&tr[0].side2=20&tr[0].side3=12&tr[1].side1=10&tr[1].side2=20&tr[1].side3=25&tr[2].side1=10&tr[2].side2=18&tr[2].side3=22
-```
-
-10. Return the info about the triangle with greatest area (given the array of triangles)
-```
-[hostname]/triangle/GreatestByArea?tr[0].side1=10&tr[0].side2=20&tr[0].side3=12&tr[1].side1=10&tr[1].side2=20&tr[1].side3=25&tr[2].side1=10&tr[2].side2=18&tr[2].side3=22
-```
-
-11. Return the info about the triangles chosen from the given array which are pairwise non-similar
-```
-[hostname]/triangle/PairwiseNonSimilar?tr[0].side1=10&tr[0].side2=20&tr[0].side3=12&tr[1].side1=10&tr[1].side2=20&tr[1].side3=25&tr[2].side1=10&tr[2].side2=18&tr[2].side3=22
-```
-
-Each request should return an error page in case if the triangle is invalid (e.g. (10, 20, 100))
-Equality of values of double type is considered as their difference in less than 0.001 percent of first of them.
-
+Збережено оригінальні тести викладача. Оскільки частина тестів напряму викликає методи для вироджених трикутників, перевірка існування виконується на рівні MVC-запиту перед виконанням дії. Вебзапити з такими даними відхиляються. Назви маршрутів з умови та назви методів у тестах підтримуються одночасно.
