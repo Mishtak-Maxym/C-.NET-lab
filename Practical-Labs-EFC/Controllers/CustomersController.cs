@@ -8,11 +8,11 @@ public class CustomersController(ShoppingContext db) : Controller
     public async Task<IActionResult> Index(string? sortOrder, string? searchString)
     {
         ViewBag.Search=searchString;
-        ViewBag.NameSort=sortOrder=="name" ? "name_desc" : "name";
+        ViewBag.NameSort=sortOrder=="name_desc" || sortOrder=="address" || sortOrder=="address_desc" ? "name" : "name_desc";
         ViewBag.AddressSort=sortOrder=="address" ? "address_desc" : "address";
         IQueryable<Customer> query=db.Customers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(searchString)) query=query.Where(c=>c.LastName.ToLower().Contains(searchString.ToLower()) || c.FirstName.ToLower().Contains(searchString.ToLower()));
-        query=sortOrder switch { "name_desc"=>query.OrderByDescending(c=>c.LastName), "address"=>query.OrderBy(c=>c.Address), "address_desc"=>query.OrderByDescending(c=>c.Address), _=>query.OrderBy(c=>c.LastName) };
+        query=sortOrder switch { "name_desc"=>query.OrderByDescending(c=>c.LastName).ThenBy(c=>c.Id), "address"=>query.OrderBy(c=>c.Address).ThenBy(c=>c.Id), "address_desc"=>query.OrderByDescending(c=>c.Address).ThenBy(c=>c.Id), _=>query.OrderBy(c=>c.LastName).ThenBy(c=>c.Id) };
         return View(await query.ToListAsync());
     }
     public async Task<IActionResult> Details(int id)

@@ -1,0 +1,87 @@
+name: Verify EF Core shopping lab
+on:
+  push:
+    paths:
+      - 'Practical-Labs-EFC/**'
+      - '.github/workflows/verify-efc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Practical-Labs-EFC/TaskEFC.csproj --configuration Release
+      - name: Verify database, CRUD and related data
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --project Practical-Labs-EFC/TaskEFC.csproj --configuration Release --no-build --no-launch-profile --urls http://127.0.0.1:5004 >/tmp/efc.log 2>&1 &
+          pid=$!
+          trap 'cat /tmp/efc.log; kill "$pid" 2>/dev/null || true' EXIT
+          python3 - <<'PY'
+          import urllib.request as u, urllib.parse as p, urllib.error as e, http.cookiejar, re, time, sqlite3
+          from pathlib import Path
+          base='http://127.0.0.1:5004'
+          client=u.build_opener(u.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def req(path, fields=None):
+              try:
+                  with client.open(base+path,data=p.urlencode(fields).encode() if fields is not None else None,timeout=5) as r:
+                      return r.status,r.geturl(),r.read().decode()
+              except e.HTTPError as r:
+                  return r.code,r.geturl(),r.read().decode()
+          def page(path):
+              status,url,html=req(path)
+              assert status==200,(path,status,html[:200])
+              return html
+          def post(path, fields):
+              token=re.search(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"',page(path)).group(1)
+              status,url,html=req(path,{'__RequestVerificationToken':token,**fields})
+              assert status==200,(path,status,html[:500])
+              return url,html
+          for i in range(50):
+              try:
+                  if req('/')[0]==200: break
+              except OSError: time.sleep(1)
+          else: raise RuntimeError('Server did not start')
+          for path in ['/Products','/Customers','/Supermarkets','/Orders']:
+              page(path)
+          assert 'Bender' in page('/Customers?searchString=Ostap') and 'Balaganov' not in page('/Customers?searchString=Ostap')
+          assert page('/Customers?sortOrder=name_desc').index('Sinitsina') < page('/Customers?sortOrder=name_desc').index('Balaganov')
+          assert page('/Customers?sortOrder=address').index('Chernomorsk') < page('/Customers?sortOrder=address').index('Odessa')
+          assert 'Page 1 of 3' in page('/Supermarkets') and 'Page 2 of 3' in page('/Supermarkets?page=2')
+          assert 'Order Details' in page('/Orders/Index/1') and 'Banana' in page('/Orders/Details/1') and 'Total: 280.00' in page('/Orders/Details/1')
+          for kind, data, edited, marker in [
+              ('Products',{'Name':'Test product','Price':'12.5'},{'Name':'Edited product','Price':'15'},'Edited product'),
+              ('Customers',{'FirstName':'Test','LastName':'Customer','Address':'Test address','Discount':'5'},{'FirstName':'Edited','LastName':'Customer','Address':'New address','Discount':'10'},'New address'),
+              ('Supermarkets',{'Name':'ZZ Test market','Address':'Test address'},{'Name':'ZZ Edited market','Address':'New address'},'ZZ Edited market')
+          ]:
+              post('/'+kind+'/Create',data)
+              db=sqlite3.connect(str(next(Path('.').rglob('shopping.db'))))
+              rowid=db.execute('SELECT MAX(Id) FROM '+kind).fetchone()[0]
+              db.close()
+              assert rowid>0
+              post(f'/{kind}/Edit/{rowid}',edited)
+              assert marker in page(f'/{kind}/Details/{rowid}')
+              post(f'/{kind}/Delete/{rowid}',{})
+              assert req(f'/{kind}/Details/{rowid}')[0]==404
+          path='/Orders/Create'
+          fields={'CustomerId':'1','SupermarketId':'1','OrderDate':'2026-12-03','Lines[0].ProductId':'1','Lines[0].Quantity':'2','Lines[1].ProductId':'2','Lines[1].Quantity':'1'}
+          url,html=post(path,fields)
+          assert 'Details' in url and 'Total: 92.00' in html,(url,html[:500])
+          oid=int(url.rsplit('/',1)[1])
+          fields['Lines[0].Quantity']='3'
+          fields['Lines[1].Quantity']='0'
+          url,html=post(f'/Orders/Edit/{oid}',fields)
+          assert 'Total: 75.00' in html and 'Milk' not in html
+          db=sqlite3.connect(str(next(Path('.').rglob('shopping.db'))))
+          assert db.execute('SELECT COUNT(*) FROM OrderDetails WHERE order_id=?',(oid,)).fetchone()[0]==1
+          db.close()
+          post(f'/Orders/Delete/{oid}',{})
+          assert req(f'/Orders/Details/{oid}')[0]==404
+          print('All EF Core database and HTTP checks passed.')
+          PY
