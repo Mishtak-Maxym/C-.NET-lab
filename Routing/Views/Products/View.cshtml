@@ -1,0 +1,5 @@
+@model Product
+@{ ViewData["Title"] = "Product details"; }
+<h1>Product details</h1>
+<dl><dt>Id</dt><dd>@Model.Id</dd><dt>Name</dt><dd>@Model.Name</dd><dt>Description</dt><dd>@Model.Description</dd></dl>
+<p><a href="/products/edit/@Model.Id">Edit</a> | <a href="/products">Back to List</a></p>

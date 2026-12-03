@@ -1,0 +1,10 @@
+@model Product
+@{ ViewData["Title"] = "Edit"; }
+<h1>Edit product</h1>
+<p>Id: @Model.Id</p>
+<form action="/products/edit/@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <partial name="_Fields" model="Model" />
+    <button type="submit">Save</button>
+</form>
+<p><a href="/products">Back to List</a></p>

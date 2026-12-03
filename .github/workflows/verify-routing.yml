@@ -1,0 +1,68 @@
+name: Verify Routing lab
+on:
+  push:
+    paths:
+      - 'Routing/**'
+      - '.github/workflows/verify-routing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Routing/ProductsWithRouting.csproj --configuration Release
+      - name: Verify routes and CRUD
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --project Routing/ProductsWithRouting.csproj --configuration Release --no-build --no-launch-profile --urls http://127.0.0.1:5002 > /tmp/routing.log 2>&1 &
+          pid=$!
+          trap 'cat /tmp/routing.log; kill "$pid" 2>/dev/null || true' EXIT
+          python3 - <<'PY'
+          import urllib.request as u, urllib.parse as p, urllib.error as e, http.cookiejar, re, time
+          base = 'http://127.0.0.1:5002'
+          client = u.build_opener(u.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def get(path, data=None):
+              try:
+                  with client.open(base+path, data=p.urlencode(data).encode() if data is not None else None, timeout=5) as r:
+                      return r.status, r.read().decode()
+              except e.HTTPError as r:
+                  return r.code, r.read().decode()
+          def token(path):
+              code, page = get(path)
+              assert code == 200, (path, code)
+              return re.search(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"', page).group(1)
+          for _ in range(40):
+              try:
+                  if get('/')[0] == 200: break
+              except OSError: time.sleep(1)
+          else: raise RuntimeError('Server did not start')
+          for path in ['/products/index','/products/','/items/index','/items']:
+              code, page = get(path)
+              assert code == 200 and 'Product2' in page and 'Product6' in page, path
+          assert 'Product2' in get('/products/1')[1]
+          assert 'Product2' in get('/products/edit/1')[1]
+          assert get('/products/new')[0] == 200
+          code, page = get('/products?filterId=1&filtername=Product2')
+          assert code == 200 and 'Product2' in page and 'Product3' not in page
+          for path in ['/products/999','/products/edit/999','/products/delete/999']:
+              code, page = get(path)
+              assert code == 404 and 'The product does not exist' in page, path
+          code, page = get('/products/create', {'__RequestVerificationToken':token('/products/create'), 'Name':'Test product','Description':'Test description'})
+          assert code == 200 and 'Test product' in page
+          code, page = get('/products/edit/7', {'__RequestVerificationToken':token('/products/edit/7'), 'Name':'Updated product','Description':'Updated description'})
+          assert code == 200 and 'Updated product' in page and 'Updated product' in get('/products/7')[1]
+          code, page = get('/products/delete/7', {'__RequestVerificationToken':token('/products/delete/7')})
+          assert code == 200 and 'Updated product' not in page and get('/products/7')[0] == 404
+          assert get('/users/index')[0] == 401
+          assert get('/users/index?id=df2323eoT')[0] == 401
+          assert get('/users/index', {'id':'wrong'})[0] == 401
+          code, page = get('/users/index', {'id':'df2323eoT'})
+          assert code == 200 and 'UserAdmin' in page and 'Guest' in page
+          print('All Routing checks passed')
+          PY

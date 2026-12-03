@@ -1,0 +1,13 @@
+@{ ViewData["Title"] = "Home"; }
+<h1>Routing — Practical work 3</h1>
+<p>ASP.NET Core MVC application for managing products.</p>
+<p><a href="/products">View products</a> · <a href="/items">Items route</a> · <a href="/products/new">Create a product</a></p>
+<section id="admin">
+    <h2>Admin: users list</h2>
+    <p>Enter the access parameter. It will be sent only in the request body.</p>
+    <form action="/users/index" method="post">
+        <label for="id">Access parameter</label>
+        <input id="id" name="id" type="password" required />
+        <button type="submit">Open users</button>
+    </form>
+</section>

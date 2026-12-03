@@ -1,0 +1,23 @@
+@model IEnumerable<Product>
+@{ ViewData["Title"] = "Products"; }
+<h1>Products</h1>
+<p><a href="/products/create">Create New</a></p>
+<form action="/products/index" method="get" class="filters">
+    <label>Filter by ID <input type="number" name="filterId" value="@ViewBag.FilterId" /></label>
+    <label>Filter by name <input name="filtername" value="@ViewBag.FilterName" /></label>
+    <button type="submit">Filter</button>
+    <a href="/products">Reset</a>
+</form>
+<table>
+    <thead><tr><th>Id</th><th>Name</th><th>Description</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.Id</td><td>@item.Name</td><td>@item.Description</td>
+            <td><a href="/products/edit/@item.Id">Edit</a> | <a href="/products/@item.Id">View</a> | <a href="/products/delete/@item.Id">Delete</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+@if (!Model.Any()) { <p>No products found.</p> }

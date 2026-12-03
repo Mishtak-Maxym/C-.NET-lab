@@ -1,0 +1,9 @@
+@model Product
+@{ ViewData["Title"] = "Delete"; }
+<h1>Delete product</h1>
+<p>Delete @Model.Name (ID @Model.Id)?</p>
+<form action="/products/delete/@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <button class="danger" type="submit">Delete</button>
+    <a href="/products">Cancel</a>
+</form>

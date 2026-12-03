@@ -1,0 +1,8 @@
+@model Product
+<div asp-validation-summary="All" class="validation"></div>
+<label asp-for="Name"></label>
+<input asp-for="Name" required maxlength="100" />
+<span asp-validation-for="Name" class="validation"></span>
+<label asp-for="Description"></label>
+<textarea asp-for="Description" required maxlength="500"></textarea>
+<span asp-validation-for="Description" class="validation"></span>
