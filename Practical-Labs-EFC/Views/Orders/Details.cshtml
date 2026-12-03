@@ -1,0 +1,5 @@
+@model Order
+@{ ViewData["Title"] = "Details"; }
+<h1>Order #@Model.Id</h1><p>Date: @Model.OrderDate.ToString("yyyy-MM-dd")</p>
+<p>Customer: @Model.Customer.FirstName @Model.Customer.LastName</p><p>Supermarket: @Model.Supermarket.Name</p>
+<partial name="_Details" model="Model" /><a asp-action="Index">Back to List</a>

@@ -1,0 +1,6 @@
+@model Customer
+<div asp-validation-summary="All" class="validation"></div>
+<label asp-for="LastName"></label><input asp-for="LastName" type="text" /><span asp-validation-for="LastName" class="validation"></span>
+<label asp-for="FirstName"></label><input asp-for="FirstName" type="text" /><span asp-validation-for="FirstName" class="validation"></span>
+<label asp-for="Address"></label><input asp-for="Address" type="text" /><span asp-validation-for="Address" class="validation"></span>
+<label asp-for="Discount"></label><input asp-for="Discount" type="number" step="any" /><span asp-validation-for="Discount" class="validation"></span>

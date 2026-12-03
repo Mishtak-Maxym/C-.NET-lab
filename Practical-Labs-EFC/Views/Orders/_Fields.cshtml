@@ -1,0 +1,14 @@
+@model OrderForm
+@{ var products = (List<Product>)ViewBag.Products; }
+<div asp-validation-summary="All" class="validation"></div>
+<label asp-for="OrderDate"></label><input asp-for="OrderDate" type="date" />
+<label asp-for="CustomerId">Customer</label><select asp-for="CustomerId" asp-items="(SelectList)ViewBag.Customers"><option value="">Select customer</option></select>
+<label asp-for="SupermarketId">Supermarket</label><select asp-for="SupermarketId" asp-items="(SelectList)ViewBag.Supermarkets"><option value="">Select supermarket</option></select>
+<h2>Choose products</h2><p>Enter quantity greater than zero to include a product; zero removes it from the order.</p>
+<table><thead><tr><th>Product</th><th>Price</th><th>Quantity</th></tr></thead><tbody>
+@for (int i=0; i<Model.Lines.Count; i++)
+{
+<tr><td>@products[i].Name <input type="hidden" name="Lines[@i].ProductId" value="@products[i].Id" /></td><td>@products[i].Price.ToString("F2")</td>
+<td><input asp-for="Lines[i].Quantity" type="number" step="any" min="0" /></td></tr>
+}
+</tbody></table>

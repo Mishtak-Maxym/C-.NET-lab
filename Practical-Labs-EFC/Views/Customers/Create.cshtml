@@ -1,0 +1,3 @@
+@model Customer
+@{ ViewData["Title"]="Create"; }
+<h1>Create Customer</h1><form asp-action="Create" method="post" novalidate><partial name="_Fields" model="Model" /><button type="submit">Save</button></form><a asp-action="Index">Back to List</a>

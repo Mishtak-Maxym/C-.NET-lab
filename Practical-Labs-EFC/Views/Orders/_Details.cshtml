@@ -1,0 +1,10 @@
+@model Order
+<h2>Order Details</h2>
+<table><thead><tr><th>Product</th><th>Quantity</th><th>Price</th><th>Cost</th></tr></thead><tbody>
+@foreach(var line in Model.OrderDetails)
+{
+<tr><td>@line.Product.Name</td><td>@line.Quantity</td><td>@line.Product.Price.ToString("F2")</td><td>@((line.Product.Price * line.Quantity).ToString("F2"))</td></tr>
+}
+</tbody></table>
+<p><strong>Total: @Model.OrderDetails.Sum(l => l.Product.Price * l.Quantity).ToString("F2")</strong></p>
+<p><a asp-action="Edit" asp-route-id="@Model.Id">Edit products / quantities</a></p>

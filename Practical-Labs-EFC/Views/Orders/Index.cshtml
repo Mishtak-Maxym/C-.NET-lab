@@ -1,0 +1,11 @@
+@model IEnumerable<Order>
+@{ ViewData["Title"] = "Orders"; var selected = ViewBag.Selected as Order; }
+<h1>Orders</h1><p><a asp-action="Create">Create New</a></p>
+<table><thead><tr><th>OrderDate</th><th>Customer</th><th>Supermarket</th><th>Actions</th></tr></thead><tbody>
+@foreach(var order in Model)
+{
+<tr><td>@order.OrderDate.ToString("yyyy-MM-dd")</td><td>@order.Customer.FirstName @order.Customer.LastName</td><td>@order.Supermarket.Name</td>
+<td><a asp-action="Index" asp-route-id="@order.Id">Select</a> | <a asp-action="Edit" asp-route-id="@order.Id">Edit</a> | <a asp-action="Details" asp-route-id="@order.Id">Details</a> | <a asp-action="Delete" asp-route-id="@order.Id">Delete</a></td></tr>
+}
+</tbody></table>
+@if(selected != null) { <partial name="_Details" model="selected" /> }

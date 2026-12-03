@@ -1,0 +1,10 @@
+@model IEnumerable<Customer>
+@{ ViewData["Title"]="Customers"; }
+<h1>Customers</h1><p><a asp-action="Create">Create New</a></p>
+<form class="filter" method="get" asp-action="Index"><label for="searchString">Find by name:</label><input id="searchString" name="searchString" value="@ViewBag.Search" /><button>Search</button><a asp-action="Index">Back to Full List</a></form>
+<table><thead><tr><th><a asp-action="Index" asp-route-sortOrder="@ViewBag.NameSort" asp-route-searchString="@ViewBag.Search">LastName</a></th><th>FirstName</th><th><a asp-action="Index" asp-route-sortOrder="@ViewBag.AddressSort" asp-route-searchString="@ViewBag.Search">Address</a></th><th>Discount</th><th>Actions</th></tr></thead><tbody>
+@foreach(var item in Model)
+{
+<tr><td>@item.LastName</td><td>@item.FirstName</td><td>@item.Address</td><td>@item.Discount</td><td><a asp-action="Edit" asp-route-id="@item.Id">Edit</a> | <a asp-action="Details" asp-route-id="@item.Id">Details</a> | <a asp-action="Delete" asp-route-id="@item.Id">Delete</a></td></tr>
+}
+</tbody></table>
